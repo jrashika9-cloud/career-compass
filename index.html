@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOI Career Compass — Demo</title>
+<style>
+  :root{
+    --toi-red:#ed1c24; --toi-red-dark:#c1121a; --ink:#1a1a1a; --muted:#666;
+    --bg:#f4f5f7; --card:#ffffff; --line:#e6e8eb; --chip:#f0f2f5; --accent:#0b6bcb;
+    --good:#0f8a4d; --warn:#c77800; --shadow:0 2px 14px rgba(0,0,0,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--bg);
+    display:flex;flex-direction:column;position:relative}
+  /* Header */
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;
+    display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+  .logo{background:var(--toi-red);color:#fff;font-weight:800;font-size:13px;padding:5px 8px;
+    border-radius:5px;letter-spacing:.5px}
+  .brand{font-weight:700;font-size:15px}
+  .brand span{color:var(--muted);font-weight:400;font-size:12px;display:block;margin-top:-2px}
+  .badge{margin-left:auto;font-size:10px;background:var(--chip);color:var(--muted);
+    padding:3px 7px;border-radius:20px;font-weight:600}
+  /* Progress */
+  .progress-wrap{background:var(--card);padding:8px 16px;border-bottom:1px solid var(--line);
+    font-size:11px;color:var(--muted);display:none}
+  .progress-wrap.show{display:block}
+  .bar{height:5px;background:var(--chip);border-radius:4px;overflow:hidden;margin-top:5px}
+  .bar>i{display:block;height:100%;background:var(--toi-red);width:0;transition:width .4s ease}
+  /* Screens */
+  .screen{flex:1;display:none;flex-direction:column}
+  .screen.active{display:flex}
+  /* Landing */
+  .landing{padding:36px 24px;text-align:center;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;flex:1;gap:16px}
+  .landing .hero{font-size:26px;font-weight:800;line-height:1.25}
+  .landing .hero b{color:var(--toi-red)}
+  .landing p{color:var(--muted);font-size:14px;max-width:340px;margin:0}
+  .steps{display:flex;gap:8px;margin:8px 0}
+  .steps div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 8px;font-size:11px;color:var(--muted);box-shadow:var(--shadow)}
+  .steps b{display:block;font-size:18px;margin-bottom:2px}
+  .btn{background:var(--toi-red);color:#fff;border:none;border-radius:10px;padding:14px 22px;
+    font-size:15px;font-weight:700;cursor:pointer;transition:.15s;width:100%;max-width:320px}
+  .btn:hover{background:var(--toi-red-dark)}
+  .btn.ghost{background:transparent;color:var(--toi-red);border:1.5px solid var(--toi-red)}
+  .btn.ghost:hover{background:#fff0f0}
+  .btn.small{padding:10px 16px;font-size:13px;width:auto}
+  .fineprint{font-size:11px;color:var(--muted);max-width:320px}
+  /* Chat */
+  .chat{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:14px;white-space:pre-wrap}
+  .msg.ai{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;
+    align-self:flex-start;box-shadow:var(--shadow)}
+  .msg.me{background:var(--toi-red);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+  .typing{align-self:flex-start;background:var(--card);border:1px solid var(--line);
+    padding:12px 14px;border-radius:14px;border-bottom-left-radius:4px}
+  .typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#bbb;margin:0 1px;
+    animation:blink 1.2s infinite both}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  /* Input area */
+  .composer{border-top:1px solid var(--line);background:var(--card);padding:10px 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:20px;padding:8px 13px;
+    font-size:13px;cursor:pointer;transition:.12s;user-select:none}
+  .chip:hover{border-color:var(--toi-red);color:var(--toi-red)}
+  .chip.sel{background:var(--toi-red);color:#fff;border-color:var(--toi-red)}
+  .chip.done{background:var(--good);color:#fff;border-color:var(--good);cursor:default}
+  .inrow{display:flex;gap:8px;align-items:center}
+  .inrow input{flex:1;border:1px solid var(--line);border-radius:22px;padding:11px 15px;
+    font-size:14px;outline:none;font-family:inherit}
+  .inrow input:focus{border-color:var(--toi-red)}
+  .send{background:var(--toi-red);color:#fff;border:none;width:42px;height:42px;border-radius:50%;
+    font-size:18px;cursor:pointer;flex-shrink:0}
+  .multi-send{margin-top:2px}
+  /* Results */
+  .scroll{flex:1;overflow-y:auto;padding:16px 14px 90px}
+  .h2{font-size:18px;font-weight:800;margin:0 0 3px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;
+    margin-bottom:12px;box-shadow:var(--shadow);cursor:pointer;transition:.15s;position:relative}
+  .card:hover{border-color:var(--toi-red);transform:translateY(-1px)}
+  .card .rank{position:absolute;top:-8px;left:14px;background:var(--toi-red);color:#fff;
+    font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px}
+  .card h3{margin:4px 0 2px;font-size:16px}
+  .card .desc{color:var(--muted);font-size:12.5px;margin:0 0 8px}
+  .stars{color:#f5a623;font-size:14px;letter-spacing:1px}
+  .why{background:#fff8f0;border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;
+    font-size:12.5px;margin:8px 0}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;margin-top:6px}
+  .tag{background:var(--chip);padding:3px 8px;border-radius:12px;color:var(--muted)}
+  .tag.grow{background:#e7f6ee;color:var(--good)}
+  .tag.sal{background:#eef4fd;color:var(--accent)}
+  .explore{font-size:12px;color:var(--toi-red);font-weight:700;margin-top:8px;display:inline-block}
+  /* Roadmap */
+  .rm-head{background:linear-gradient(135deg,var(--toi-red),var(--toi-red-dark));color:#fff;
+    padding:18px 16px;border-radius:14px;margin-bottom:14px}
+  .rm-head h2{margin:0;font-size:20px}
+  .rm-head p{margin:4px 0 0;font-size:12.5px;opacity:.92}
+  .disclaimer{background:#fff8f0;border:1px solid #f0d9b8;color:#8a5a00;font-size:11px;
+    padding:8px 11px;border-radius:8px;margin-bottom:14px}
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;
+    overflow:hidden;box-shadow:var(--shadow)}
+  .sec>button{width:100%;text-align:left;background:none;border:none;padding:14px 15px;
+    font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:9px}
+  .sec>button .ltr{background:var(--toi-red);color:#fff;width:22px;height:22px;border-radius:6px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+  .sec>button .arr{margin-left:auto;color:var(--muted);transition:.2s}
+  .sec.open>button .arr{transform:rotate(180deg)}
+  .sec-body{display:none;padding:0 15px 15px;font-size:13px}
+  .sec.open .sec-body{display:block}
+  .timeline{position:relative;padding-left:22px}
+  .timeline::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl{position:relative;margin-bottom:12px}
+  .tl::before{content:"";position:absolute;left:-22px;top:3px;width:12px;height:12px;
+    border-radius:50%;background:var(--toi-red);border:2px solid #fff;box-shadow:0 0 0 2px var(--toi-red)}
+  .tl b{display:block;font-size:13px}
+  .tl span{color:var(--muted);font-size:12px}
+  ul.clean{margin:6px 0;padding-left:18px}
+  ul.clean li{margin-bottom:5px}
+  .free{background:var(--good);color:#fff;font-size:9px;padding:1px 6px;border-radius:8px;
+    font-weight:700;margin-left:5px;vertical-align:middle}
+  .paid{background:var(--chip);color:var(--muted);font-size:9px;padding:1px 6px;border-radius:8px;
+    font-weight:700;margin-left:5px;vertical-align:middle}
+  .sponsored{border:1px dashed var(--accent);background:#f5f9ff;border-radius:10px;padding:11px;
+    margin:12px 0;font-size:12px}
+  .sponsored .lbl{font-size:9px;background:var(--accent);color:#fff;padding:2px 6px;border-radius:8px;
+    font-weight:700;letter-spacing:.5px}
+  .toi-link{color:var(--accent);font-size:11.5px;text-decoration:none;font-weight:600}
+  .toi-link:hover{text-decoration:underline}
+  /* Sticky action bar */
+  .actionbar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
+    padding:10px 12px;display:flex;gap:8px}
+  .actionbar .btn{flex:1;padding:12px;font-size:13px}
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;
+    justify-content:center;z-index:50;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .modal h3{margin:0 0 6px;font-size:18px}
+  .modal p{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .modal input{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:14px;
+    margin-bottom:10px;font-family:inherit}
+  .modal .row{display:flex;gap:8px}
+  .modal .close{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;margin-top:6px;width:100%}
+  .consent{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-bottom:12px;text-align:left}
+  .share-box{background:var(--chip);border-radius:9px;padding:10px;font-size:12px;word-break:break-all;
+    color:var(--accent);margin-bottom:12px;font-family:monospace}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:11px 18px;border-radius:24px;font-size:13px;z-index:60;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .footer-note{text-align:center;font-size:10px;color:var(--muted);padding:10px}
+  /* Interactive JOURNEY */
+  .journey{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 15px 8px;
+    margin-bottom:16px;box-shadow:var(--shadow)}
+  .journey h3{margin:0 0 3px;font-size:16px;display:flex;align-items:center;gap:7px}
+  .journey .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+  .jprog{font-size:11px;color:var(--muted);margin-bottom:14px;font-weight:600}
+  .jprog .bar{height:7px;background:var(--chip);border-radius:5px;overflow:hidden;margin-top:5px}
+  .jprog .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5a623,var(--good));
+    transition:width .5s ease}
+  .jpath{position:relative}
+  .jnode{position:relative;padding-left:44px;padding-bottom:14px}
+  .jnode::before{content:"";position:absolute;left:15px;top:30px;bottom:-2px;width:2px;background:var(--line)}
+  .jnode:last-child::before{display:none}
+  .jdot{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;border:2px solid var(--toi-red);
+    background:#fff;color:var(--toi-red);font-weight:800;font-size:13px;cursor:pointer;z-index:2;
+    display:flex;align-items:center;justify-content:center;transition:.2s;padding:0}
+  .jnode.done .jdot{background:var(--good);border-color:var(--good);color:#fff}
+  .jnode.done::before{background:var(--good)}
+  .jhead{width:100%;text-align:left;background:var(--chip);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;cursor:pointer;transition:.15s}
+  .jhead:hover{border-color:var(--toi-red)}
+  .jnode.open .jhead{border-color:var(--toi-red);border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .jhead b{display:block;font-size:14px}
+  .jhead span.d{color:var(--muted);font-size:12px}
+  .jhead .tap{float:right;color:var(--toi-red);font-size:11px;font-weight:700}
+  .jbody{display:none;border:1px solid var(--toi-red);border-top:none;border-radius:0 0 10px 10px;
+    padding:11px 12px;font-size:12.5px;background:#fffdfb}
+  .jnode.open .jbody{display:block}
+  .jbody .focus{background:#fff8f0;border-radius:6px;padding:7px 9px;margin-bottom:8px}
+  .jbody .exlist{margin:6px 0;padding-left:16px}
+  .jbody .exlist li{margin-bottom:3px}
+  .jcheck{width:100%;margin-top:6px}
+  .jnode.done .jcheck{background:var(--good)}
+  .jnode.done .jhead b::after{content:" ✓";color:var(--good)}
+  .fulldetails{font-size:12px;font-weight:800;margin:6px 2px 10px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.5px}
+  @media print{
+    header,.composer,.actionbar,.progress-wrap,.badge,.footer-note{display:none!important}
+    .sec-body,.jbody{display:block!important}.sec,.jnode{break-inside:avoid}
+    body,.app{background:#fff}.scroll{padding:0;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">TOI</div>
+    <div class="brand">Career Compass<span>Times of India · Education</span></div>
+    <div class="badge" id="modeBadge">DEMO</div>
+  </header>
+
+  <div class="progress-wrap" id="progWrap">
+    <span id="progText">Question 1 of ~8</span>
+    <div class="bar"><i id="progBar"></i></div>
+  </div>
+
+  <!-- LANDING -->
+  <section class="screen active landing" id="s-landing">
+    <div class="hero">Not sure what to do after school?<br><b>Let's find your path.</b></div>
+    <p>Chat with your AI career counsellor. Answer a few friendly questions and get careers that fit <i>you</i> — plus the exact step-by-step journey to reach them.</p>
+    <div class="steps">
+      <div><b>💬</b>Quick chat<br>~8 questions</div>
+      <div><b>🎯</b>Matched<br>careers</div>
+      <div><b>🗺️</b>Full<br>roadmap</div>
+    </div>
+    <button class="btn" onclick="startChat()">Start — it's free</button>
+    <div class="fineprint">No sign-up needed to try. We follow India's DPDP Act — minimal data, and a parent can be looped in. This is a demo (the live version uses an AI model).</div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="screen" id="s-chat">
+    <div class="chat" id="chatLog"></div>
+    <div class="composer" id="composer">
+      <div class="chips" id="chips"></div>
+      <div class="inrow">
+        <input id="freeText" placeholder="Tell me in your own words…" autocomplete="off"
+          onkeydown="if(event.key==='Enter')sendFree()">
+        <button class="send" onclick="sendFree()">➤</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECOMMENDATIONS -->
+  <section class="screen" id="s-recs">
+    <div class="scroll" id="recsScroll"></div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section class="screen" id="s-roadmap">
+    <div class="scroll" id="rmScroll"></div>
+    <div class="actionbar">
+      <button class="btn ghost" onclick="window.print()">⬇ PDF</button>
+      <button class="btn ghost" onclick="openShare()">↗ Share</button>
+      <button class="btn" onclick="backToRecs()">Explore another</button>
+    </div>
+  </section>
+</div>
+
+<!-- Save/Share modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal" id="modalInner"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CAREER COMPASS — front-end demo prototype
+   Simulates the AI counsellor (Sections 6 & 8 of the spec) with
+   a rules-based matcher over a seed career knowledge base (Section 7).
+   The live product replaces `fakeAI` calls with a streaming LLM API.
+   ============================================================ */
+
+/* ---------- SEED CAREER KNOWLEDGE BASE (Section 7 schema) ---------- */
+const KB = [
+{
+  career_id:"software_engineer", title:"Software Engineer",
+  description:"Designs and builds software applications and systems.",
+  interest:["Technology","Entrepreneurship"], skills:["analytical","technical"],
+  style:["solo","flexible"], streams:["Science (PCM)"], appetite:["quick","long"],
+  typical_day:"Write and test code, solve problems, collaborate on features. Mostly desk/remote work.",
+  salary:{entry:"4–12 LPA",mid:"15–30 LPA",senior:"40+ LPA"}, outlook:"growing", automation:"Low–moderate",
+  education:[["Class 11–12","Science with PCM (Physics, Chem, Maths)"],["Degree","B.Tech/BE in CSE or BCA — 3–4 years"]],
+  exams:[["JEE Main","Class 12","PCM, 60% in boards","2 attempts/yr"],["JEE Advanced","After JEE Main","Top ~2.5L in JEE Main","For IITs"],["State CET / CUET","Class 12","Varies by state","Alternate route"]],
+  timeline:[["Now","Choose Science (PCM) in Class 11"],["Class 11–12","Board study + start JEE prep"],["Crack entrance","JEE Main/Advanced or state CET"],["B.Tech (4 yrs)","Build projects + internships"],["Placement","Campus/off-campus job or higher studies"]],
+  skills_build:["Data Structures & Algorithms (from Year 1)","One language well — Python/Java/C++","2–3 real projects for your portfolio","At least one internship"],
+  prep:[["NPTEL","free"],["GeeksforGeeks","free"],["freeCodeCamp","free"],["Physics Wallah / Allen (JEE)","paid"]],
+  institutes:[["IITs","₹8–10L total","Via JEE Advanced"],["NITs / IIITs","₹5–8L","Via JEE Main"],["BITS Pilani","₹20L+","Via BITSAT"]],
+  costs:"₹2–20 lakh total depending on college. Education loans and merit scholarships widely available. NITs/IITs offer fee waivers for low-income families.",
+  backups:["Data Analyst","QA/Test Engineer","IT Support → self-taught developer"]
+},
+{
+  career_id:"doctor", title:"Doctor (MBBS)",
+  description:"Diagnoses and treats patients; the core medical profession.",
+  interest:["Healthcare","Science & Research","Social Impact"], skills:["analytical","empathy"],
+  style:["people","structured"], streams:["Science (PCB)"], appetite:["long"],
+  typical_day:"See patients, examine, diagnose, prescribe. Long hours, high responsibility, deeply people-facing.",
+  salary:{entry:"6–12 LPA",mid:"12–25 LPA",senior:"30 LPA–1 Cr+ (specialists)"}, outlook:"stable", automation:"Very low",
+  education:[["Class 11–12","Science with PCB (Physics, Chem, Biology)"],["Degree","MBBS — 5.5 yrs incl. internship"],["PG (optional)","MD/MS — 3 yrs to specialise"]],
+  exams:[["NEET-UG","Class 12","PCB, min marks by category","1 attempt/yr, no upper limit"],["NEET-PG","After MBBS","For specialisation","1/yr"]],
+  timeline:[["Now","Choose Science (PCB) in Class 11"],["Class 11–12","Boards + intensive NEET prep"],["Crack NEET-UG","Secure a govt/private seat"],["MBBS (5.5 yrs)","Study + 1-year internship"],["Practice / PG","Register with NMC, or specialise via NEET-PG"]],
+  skills_build:["Strong Biology & Chemistry foundation","NEET problem-solving speed","Patience, empathy, communication","Stress management for long study years"],
+  prep:[["NCERT textbooks","free"],["Khan Academy (Bio)","free"],["Aakash / Allen NEET","paid"]],
+  institutes:[["AIIMS Delhi","~₹6,000/yr (govt)","Top NEET rank"],["Govt Medical Colleges","₹20k–1L/yr","NEET state quota"],["Private colleges","₹50L–1Cr+","NEET + management quota"]],
+  costs:"Govt seats are very affordable (₹1–5L total). Private seats ₹50L–1Cr+. Scholarships and education loans available; aim for a govt seat via strong NEET rank.",
+  backups:["BDS (Dentistry)","BAMS/BHMS (AYUSH)","B.Sc Nursing / Physiotherapy / Pharmacy"]
+},
+{
+  career_id:"chartered_accountant", title:"Chartered Accountant (CA)",
+  description:"Expert in accounting, audit, tax and financial compliance.",
+  interest:["Business & Finance"], skills:["analytical","organisation"],
+  style:["structured","solo"], streams:["Commerce","Any"], appetite:["long"],
+  typical_day:"Audit accounts, file taxes, advise businesses on finance. Office-based, deadline-driven.",
+  salary:{entry:"7–12 LPA",mid:"15–25 LPA",senior:"30 LPA–1 Cr+"}, outlook:"stable", automation:"Moderate (advisory stays safe)",
+  education:[["Class 11–12","Commerce ideal (any stream allowed)"],["CA course","Foundation → Intermediate → Final (ICAI)"],["Articleship","3 years practical training"]],
+  exams:[["CA Foundation","After Class 12","Any stream","3/yr"],["CA Intermediate","After Foundation","—","Both groups"],["CA Final","After articleship","—","With 3-yr training"]],
+  timeline:[["Now","Choose Commerce (or continue any stream)"],["After Class 12","Register + clear CA Foundation"],["Intermediate","Clear both groups"],["Articleship","3-yr practical training under a CA"],["CA Final","Qualify → ICAI membership"]],
+  skills_build:["Accounting & taxation fundamentals","Excel and accounting software (Tally)","Attention to detail","Business communication"],
+  prep:[["ICAI study material","free"],["ICAI portal mock tests","free"],["Coaching (VSI, Aldine etc.)","paid"]],
+  institutes:[["ICAI (the sole body)","₹80k–2L total","Self-study + coaching"]],
+  costs:"Total ₹1–3 lakh including coaching — one of the most affordable high-return professional paths in India. You can also earn a stipend during articleship.",
+  backups:["Company Secretary (CS)","Cost Accountant (CMA)","B.Com + MBA Finance"]
+},
+{
+  career_id:"lawyer", title:"Lawyer",
+  description:"Advises clients, argues cases, and works with the law and courts.",
+  interest:["Law & Policy","Social Impact"], skills:["communication","analytical"],
+  style:["people","flexible"], streams:["Any"], appetite:["long"],
+  typical_day:"Research law, draft documents, meet clients, argue in court. Reading- and people-heavy.",
+  salary:{entry:"5–12 LPA",mid:"12–30 LPA",senior:"40 LPA–several Cr"}, outlook:"stable", automation:"Low",
+  education:[["Class 11–12","Any stream"],["Degree","5-yr integrated BA-LLB, or 3-yr LLB after graduation"]],
+  exams:[["CLAT","Class 12","Any stream","1/yr — for National Law Universities"],["AILET / state CETs","Class 12","—","Alternate law-school entries"]],
+  timeline:[["Now","Any stream is fine; read widely + improve English"],["Class 12","Prep for CLAT"],["Crack CLAT","Get into an NLU or good law school"],["BA-LLB (5 yrs)","Moot courts + internships with firms/advocates"],["Enrol + practise","Clear AIBE, join Bar Council"]],
+  skills_build:["Reading comprehension & logical reasoning","Persuasive writing and speaking","Current affairs & legal awareness","Internships every summer"],
+  prep:[["CLAT official mocks","free"],["Legal news sites / newspapers","free"],["LegalEdge / CLATapult","paid"]],
+  institutes:[["NLSIU Bengaluru","₹3L/yr","Top CLAT rank"],["Other NLUs","₹2–3L/yr","Via CLAT"],["Symbiosis / Jindal","₹3–5L/yr","Own entrance"]],
+  costs:"₹5–20 lakh for 5 years. Scholarships at NLUs and private schools; education loans common. AIBE (bar exam) is a small fee.",
+  backups:["Company Secretary","Paralegal / legal researcher","Civil services (law optional)"]
+},
+{
+  career_id:"graphic_designer", title:"Graphic / UX Designer",
+  description:"Creates visuals, brands, and digital product experiences.",
+  interest:["Design & Arts","Technology"], skills:["creative","technical"],
+  style:["flexible","solo"], streams:["Any","Arts"], appetite:["quick"],
+  typical_day:"Design layouts, logos, app screens; iterate on feedback. Creative, screen-based, flexible hours.",
+  salary:{entry:"3–7 LPA",mid:"8–18 LPA",senior:"20–40 LPA (UX leads)"}, outlook:"growing", automation:"Moderate (AI tools assist, creativity stays)",
+  education:[["Class 11–12","Any stream"],["Degree/Diploma","B.Des / BFA, or a 6–12 month UX bootcamp"]],
+  exams:[["NID DAT","Class 12","Any stream","For NID"],["UCEED","Class 12","—","For IIT design programmes"]],
+  timeline:[["Now","Start sketching / learning design tools"],["Class 12","Prep for NID DAT / UCEED (or plan a diploma)"],["Degree or bootcamp","B.Des, or a focused UX course"],["Portfolio","Build 4–6 strong projects"],["Job/freelance","Junior designer → specialise in UX/branding/motion"]],
+  skills_build:["Design fundamentals — colour, type, layout","Figma, Photoshop, Illustrator","A standout portfolio (most important)","Understanding users (for UX)"],
+  prep:[["Figma community + YouTube","free"],["Coursera Google UX (audit)","free"],["NID/UCEED coaching","paid"]],
+  institutes:[["NID Ahmedabad","₹3–4L/yr","NID DAT"],["IITs (Design)","₹2–3L/yr","UCEED"],["Private (MIT-ID, Pearl)","₹3–6L/yr","Own tests"]],
+  costs:"Degrees ₹6–20L; bootcamps ₹50k–2L — a fast, affordable entry. Portfolio matters far more than pedigree, so free self-learning is very viable.",
+  backups:["Motion / video editor","Web developer (front-end)","Illustrator / content creator"]
+},
+{
+  career_id:"journalist", title:"Journalist / Media Professional",
+  description:"Reports, writes and produces news and stories across media.",
+  interest:["Media & Communication","Social Impact","Law & Policy"], skills:["communication","creative"],
+  style:["people","flexible"], streams:["Any","Arts"], appetite:["quick"],
+  typical_day:"Chase stories, interview people, write and edit, meet deadlines. Fast-paced and people-facing.",
+  salary:{entry:"3–6 LPA",mid:"7–15 LPA",senior:"18–40 LPA (editors/anchors)"}, outlook:"stable", automation:"Moderate",
+  education:[["Class 11–12","Any stream (Arts/Humanities helpful)"],["Degree","BA Journalism / Mass Comm, or any degree + PG diploma"]],
+  exams:[["CUET","Class 12","Any stream","For central universities"],["IIMC / univ entrances","Grad/PG","—","For top J-schools"]],
+  timeline:[["Now","Read newspapers daily; start writing/blogging"],["Class 12","Prep CUET or plan a J-school"],["Degree","BA Journalism or Mass Comm"],["Internships","Newsrooms, digital media, PR"],["Job","Reporter/producer → beat specialist → editor"]],
+  skills_build:["Strong writing & clear thinking","Current affairs and research","Interviewing and video/audio basics","Social media & digital tools"],
+  prep:[["Reading The Times of India + editorials","free"],["YouTube journalism courses","free"],["IIMC coaching","paid"]],
+  institutes:[["IIMC Delhi","₹1–2L/yr","IIMC entrance"],["ACJ Chennai","₹5L/yr","Own test"],["Symbiosis / Xavier's","₹2–4L/yr","Own entrance"]],
+  costs:"₹3–10 lakh. Many enter with any degree + a 1-year diploma, keeping costs low. Scholarships at leading J-schools.",
+  backups:["Content writer / copywriter","PR & corporate communications","Digital content creator"]
+},
+{
+  career_id:"civil_servant", title:"Civil Servant (IAS/IPS)",
+  description:"Serves the public through administration, policy and governance.",
+  interest:["Government/Defence","Social Impact","Law & Policy"], skills:["leadership","analytical"],
+  style:["people","structured"], streams:["Any"], appetite:["long"],
+  typical_day:"Administer districts/departments, implement policy, lead teams. High impact, high responsibility.",
+  salary:{entry:"8–12 LPA (+perks)",mid:"15–20 LPA",senior:"20–30 LPA (+ housing, status)"}, outlook:"stable", automation:"Very low",
+  education:[["Class 11–12","Any stream"],["Degree","Any bachelor's degree (graduation is the only requirement)"]],
+  exams:[["UPSC CSE Prelims","After graduation","Any degree","Age 21–32, limited attempts"],["Mains + Interview","After Prelims","—","The full 3-stage exam"]],
+  timeline:[["Now","Read newspapers; build general awareness"],["Graduation","Any degree — start UPSC basics in final year"],["Prelims","Clear the objective screening test"],["Mains + Interview","Written papers + personality test"],["Training","LBSNAA academy → posting as officer"]],
+  skills_build:["Broad general knowledge & current affairs","Essay and answer writing","Analytical reasoning & decision-making","Consistency over 1–2 years of prep"],
+  prep:[["NCERT books (Class 6–12)","free"],["PIB / govt sites","free"],["Vision IAS / Vajiram","paid"]],
+  institutes:[["Self-study + optional coaching","₹50k–2L","No fixed college needed"],["Delhi/Prayagraj hubs","varies","Coaching ecosystems"]],
+  costs:"Very low barrier — a graduate + affordable study material. Coaching ₹50k–2L is optional; many toppers self-study. Free state scholarship coaching exists for reserved categories.",
+  backups:["State PCS (state services)","Bank PO / SSC govt jobs","Teaching / policy research"]
+},
+{
+  career_id:"data_scientist", title:"Data Scientist",
+  description:"Turns data into insights and predictions using stats and code.",
+  interest:["Technology","Science & Research","Business & Finance"], skills:["analytical","technical"],
+  style:["solo","flexible"], streams:["Science (PCM)","Commerce"], appetite:["long","quick"],
+  typical_day:"Clean data, build models, visualise findings, advise decisions. Analytical, mostly desk/remote.",
+  salary:{entry:"6–14 LPA",mid:"18–35 LPA",senior:"40 LPA–1 Cr"}, outlook:"growing", automation:"Low",
+  education:[["Class 11–12","Science (PCM) or Commerce with Maths"],["Degree","B.Tech/B.Sc in CS, Statistics, Maths or Economics"],["Upskill","ML/AI certifications or a Master's"]],
+  exams:[["JEE / CUET","Class 12","Maths required","For degree entry"],["GATE (for M.Tech)","Final year","—","Optional PG route"]],
+  timeline:[["Now","Keep Maths strong; learn basic coding"],["Degree","CS/Stats/Maths/Economics"],["Skill up","Python, statistics, machine learning"],["Projects","Kaggle + 3–4 portfolio projects"],["Job","Data Analyst → Data Scientist → ML lead"]],
+  skills_build:["Statistics & probability","Python + SQL","Machine learning fundamentals","Data storytelling & visualisation"],
+  prep:[["Kaggle Learn","free"],["Andrew Ng ML (audit)","free"],["StatQuest (YouTube)","free"],["Coursera/Udacity certs","paid"]],
+  institutes:[["IITs / ISI Kolkata","₹2–10L","JEE / ISI test"],["IIITs, top univ Stats depts","₹3–8L","JEE Main / CUET"],["Online (upGrad, Scaler)","₹1–4L","Open"]],
+  costs:"₹3–15 lakh depending on route. Self-taught + certifications (₹1–4L) is a genuinely viable, lower-cost path into this field.",
+  backups:["Data Analyst / BI Analyst","Software Engineer","Actuary / quantitative analyst"]
+},
+{
+  career_id:"psychologist", title:"Psychologist / Counsellor",
+  description:"Helps people with mental health, behaviour and wellbeing.",
+  interest:["Healthcare","Social Impact","Science & Research"], skills:["empathy","analytical"],
+  style:["people","structured"], streams:["Any","Science"], appetite:["long"],
+  typical_day:"Listen to and assess clients, run therapy sessions, keep notes. Deeply people-facing and empathetic.",
+  salary:{entry:"3–6 LPA",mid:"7–15 LPA",senior:"18–35 LPA (clinical/corporate)"}, outlook:"growing", automation:"Very low",
+  education:[["Class 11–12","Any stream (Psychology or Science helpful)"],["Degree","BA/BSc Psychology — 3 yrs"],["PG","MA/MSc Psychology; MPhil/PsyD for clinical practice"]],
+  exams:[["CUET","Class 12","Any stream","For central universities"],["RCI / univ entrances","PG","—","For clinical registration"]],
+  timeline:[["Now","Any stream; explore psychology basics"],["Degree","BA/BSc Psychology"],["Master's","Specialise — clinical, counselling, organisational"],["Registration","MPhil/RCI licence for clinical work"],["Practice","Clinic, hospital, school, or corporate role"]],
+  skills_build:["Active listening & empathy","Research methods & statistics","Ethics and confidentiality","Supervised practical hours"],
+  prep:[["NCERT Psychology","free"],["APA / free MOOCs","free"],["CUET coaching","paid"]],
+  institutes:[["DU / BHU / Christ","₹30k–2L/yr","CUET / own test"],["NIMHANS (clinical)","govt fees","Tough entrance"],["TISS / Jamia","₹1–3L/yr","Own entrance"]],
+  costs:"₹2–10 lakh across degree + PG. Govt colleges keep it very affordable. Clinical practice needs RCI-recognised training — plan for the longer path.",
+  backups:["HR / organisational roles","School counsellor","Social work / NGO roles"]
+},
+{
+  career_id:"entrepreneur", title:"Entrepreneur / Business Owner",
+  description:"Builds and runs your own venture, product or service.",
+  interest:["Entrepreneurship","Business & Finance","Technology"], skills:["leadership","creative"],
+  style:["people","flexible"], streams:["Any","Commerce"], appetite:["quick","long"],
+  typical_day:"Solve problems, sell, build teams, manage money and risk. Unstructured, high-risk, high-reward.",
+  salary:{entry:"Variable / low early",mid:"Depends on venture",senior:"Uncapped"}, outlook:"growing", automation:"Low",
+  education:[["Class 11–12","Any stream"],["Degree (optional)","BBA/B.Com, engineering, or any field + real-world building"]],
+  exams:[["No mandatory exam","—","Learn by doing","—"],["IPMAT / CUET (optional)","Class 12","For BBA at IIMs","Optional"]],
+  timeline:[["Now","Start a tiny project — sell or build something"],["Learn foundations","Business basics, finance, a useful skill"],["Degree (optional)","BBA/engineering, or skip and build"],["First venture","Validate an idea, find customers"],["Scale","Raise funds or grow revenue; iterate"]],
+  skills_build:["Sales & communication","Basic finance & unit economics","One hard skill (coding, design, a trade)","Resilience and networking"],
+  prep:[["Y Combinator Startup School","free"],["YouTube founder talks","free"],["IIM BBA coaching (if IPMAT)","paid"]],
+  institutes:[["IIM Indore/Rohtak (IPMAT)","₹4L/yr","IPMAT"],["Any good BBA/engineering","varies","Various"],["Learn-by-doing","₹0","No gate"]],
+  costs:"Can start at near-zero. A degree is optional. Government schemes (Startup India, MUDRA loans) and incubators offer funding and low-cost support.",
+  backups:["Product/business roles at a startup","Freelancing / consulting","Family business + modernise it"]
+}
+];
+
+/* ---------- INTAKE SCRIPT (Section 6.1) ---------- */
+const QUESTIONS = [
+ { key:"stage", q:"Hi! I'm your TOI Career Compass. 🧭 Let's find careers that actually fit you — no boring forms. First up: which class or year are you in?",
+   chips:["Class 9–10","Class 11–12","College / graduate","Taking a break / re-planning"], multi:false },
+ { key:"stream", q:"Got it. Which stream are you in (or leaning towards)?",
+   chips:["Science (PCM)","Science (PCB)","Commerce","Arts / Humanities","Not decided yet"], multi:false },
+ { key:"subjects", q:"Which subjects do you enjoy the most? Pick as many as you like.",
+   chips:["Maths","Physics","Biology","Computers","Economics/Business","English/Languages","History/Civics","Art/Design"], multi:true },
+ { key:"interest", q:"Nice. Which of these areas genuinely excite you? (choose any)",
+   chips:["Technology","Science & Research","Business & Finance","Design & Arts","Media & Communication","Healthcare","Law & Policy","Social Impact","Government/Defence","Entrepreneurship"], multi:true,
+   map:{"Technology":"Technology","Science & Research":"Science & Research","Business & Finance":"Business & Finance","Design & Arts":"Design & Arts","Media & Communication":"Media & Communication","Healthcare":"Healthcare","Law & Policy":"Law & Policy","Social Impact":"Social Impact","Government/Defence":"Government/Defence","Entrepreneurship":"Entrepreneurship"} },
+ { key:"skills", q:"What would you say are your strengths?",
+   chips:["Analytical / logical","Creative","Communication","Leadership","Hands-on / technical","Empathy / helping","Organised / detail"], multi:true,
+   map:{"Analytical / logical":"analytical","Creative":"creative","Communication":"communication","Leadership":"leadership","Hands-on / technical":"technical","Empathy / helping":"empathy","Organised / detail":"organisation"} },
+ { key:"style", q:"How do you like to work?",
+   chips:["Mostly solo","In a team / with people","I like structure","I like flexibility"], multi:true,
+   map:{"Mostly solo":"solo","In a team / with people":"people","I like structure":"structured","I like flexibility":"flexible"} },
+ { key:"values", q:"What matters most to you in a career? (pick your top few)",
+   chips:["High income","Job stability","Work-life balance","Making an impact","Fame / recognition","Independence"], multi:true },
+ { key:"appetite", q:"Last one: how long are you happy to study/train before earning?",
+   chips:["I want a quicker start","I'm fine with a long course (5+ yrs)","Not sure — show me both"], multi:false,
+   map:{"I want a quicker start":"quick","I'm fine with a long course (5+ yrs)":"long","Not sure — show me both":"quick,long"} }
+];
+
+/* ---------- STATE ---------- */
+let qi = 0;
+const answers = {};
+const selected = new Set();
+let currentCareer = null;
+
+/* ---------- SCREEN HELPERS ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('chatLog') && (document.getElementById('s-recs').scrollTop=0);}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* ---------- CHAT ---------- */
+function startChat(){
+  qi=0; for(const k in answers) delete answers[k];
+  document.getElementById('chatLog').innerHTML='';
+  document.getElementById('progWrap').classList.add('show');
+  show('s-chat'); askNext();
+}
+function bubble(text, who){
+  const d=document.createElement('div'); d.className='msg '+who; d.textContent=text;
+  document.getElementById('chatLog').appendChild(d); scrollChat();
+}
+function scrollChat(){const c=document.getElementById('chatLog');c.scrollTop=c.scrollHeight;}
+function typing(cb){
+  const t=document.createElement('div');t.className='typing';t.id='typing';
+  t.innerHTML='<i></i><i></i><i></i>';
+  document.getElementById('chatLog').appendChild(t);scrollChat();
+  setTimeout(()=>{t.remove();cb();},650);
+}
+function updateProgress(){
+  document.getElementById('progText').textContent=`Question ${Math.min(qi+1,QUESTIONS.length)} of ~${QUESTIONS.length}`;
+  document.getElementById('progBar').style.width=(qi/QUESTIONS.length*100)+'%';
+}
+function askNext(){
+  if(qi>=QUESTIONS.length){ summarise(); return; }
+  updateProgress();
+  const Q=QUESTIONS[qi];
+  typing(()=>{
+    bubble(Q.q,'ai');
+    renderChips(Q);
+  });
+}
+function renderChips(Q){
+  selected.clear();
+  const box=document.getElementById('chips'); box.innerHTML='';
+  Q.chips.forEach(c=>{
+    const el=document.createElement('div'); el.className='chip'; el.textContent=c;
+    el.onclick=()=>{
+      if(Q.multi){ el.classList.toggle('sel'); if(selected.has(c))selected.delete(c); else selected.add(c);
+        ensureMultiSend(Q);
+      } else { pickSingle(Q,c); }
+    };
+    box.appendChild(el);
+  });
+}
+function ensureMultiSend(Q){
+  let b=document.getElementById('multiSend');
+  if(!b){ b=document.createElement('button'); b.id='multiSend'; b.className='btn small multi-send';
+    b.textContent='Continue ➜'; b.onclick=()=>submitMulti(Q);
+    document.getElementById('chips').after(b); }
+  b.style.display=selected.size?'inline-block':'none';
+}
+function pickSingle(Q,c){
+  bubble(c,'me'); answers[Q.key]=c;
+  document.getElementById('chips').innerHTML=''; removeMultiSend();
+  qi++; askNext();
+}
+function submitMulti(Q){
+  if(!selected.size)return;
+  const arr=[...selected]; bubble(arr.join(', '),'me'); answers[Q.key]=arr;
+  document.getElementById('chips').innerHTML=''; removeMultiSend();
+  qi++; askNext();
+}
+function removeMultiSend(){const b=document.getElementById('multiSend'); if(b)b.remove();}
+function sendFree(){
+  const inp=document.getElementById('freeText'); const v=inp.value.trim(); if(!v)return;
+  // distress detection (Section 13 safety)
+  if(/\b(kill myself|suicide|end my life|worthless|hopeless|can't go on|want to die)\b/i.test(v)){
+    bubble(v,'me'); inp.value='';
+    typing(()=>bubble("I'm really glad you told me, and I'm sorry things feel heavy right now. You matter, and you don't have to carry this alone — please talk to someone you trust, like a parent, teacher, or counsellor. In India you can call iCall at 9152987821 or Tele-MANAS at 14416 any time. I'm here to keep helping with your career questions whenever you're ready. 💛",'ai'));
+    return; // (live app also writes a `flags` record)
+  }
+  const Q=QUESTIONS[qi];
+  bubble(v,'me'); inp.value='';
+  if(Q){ if(Q.multi){ answers[Q.key]=[v]; } else { answers[Q.key]=v; } removeMultiSend();
+    document.getElementById('chips').innerHTML=''; qi++; askNext(); }
+}
+function summarise(){
+  document.getElementById('progText').textContent='All done!';
+  document.getElementById('progBar').style.width='100%';
+  const parts=[];
+  if(answers.stage) parts.push(answers.stage);
+  if(answers.stream) parts.push(answers.stream);
+  const subj=(answers.subjects||[]); if(subj.length) parts.push('enjoys '+subj.slice(0,3).join(', '));
+  const intr=(answers.interest||[]); if(intr.length) parts.push('drawn to '+intr.slice(0,3).join(', '));
+  typing(()=>{
+    bubble("Here's what I heard about you:\n• "+parts.slice(0,4).join('\n• ')+"\n\nGive me a second to match careers that fit you…",'ai');
+    setTimeout(()=>{ document.getElementById('progWrap').classList.remove('show'); renderRecs(); }, 900);
+  });
+}
+
+/* ---------- MATCHER (stands in for the LLM + RAG) ---------- */
+function scoreCareer(c){
+  let s=0; const reasons=[];
+  const intr=(answers.interest||[]).map(x=>(QUESTIONS[3].map[x]||x));
+  const sk=(answers.skills||[]).map(x=>(QUESTIONS[4].map[x]||x));
+  const st=(answers.style||[]).map(x=>(QUESTIONS[5].map[x]||x));
+  const ap=(answers.appetite? (QUESTIONS[7].map[answers.appetite]||answers.appetite):'').split(',');
+  intr.forEach(i=>{ if(c.interest.includes(i)){s+=3; reasons.push(i.toLowerCase());} });
+  sk.forEach(k=>{ if(c.skills.includes(k)){s+=2; reasons.push('your '+k+' strength');} });
+  st.forEach(k=>{ if(c.style.includes(k)){s+=1;} });
+  ap.forEach(a=>{ if(a && c.appetite.includes(a)){s+=1;} });
+  // stream nudges
+  const stream=answers.stream||'';
+  if(c.streams.some(x=>stream.includes(x.split(' ')[0]))||c.streams.includes('Any')) s+=1;
+  return {score:s, reasons:[...new Set(reasons)].slice(0,3)};
+}
+function renderRecs(){
+  const ranked=KB.map(c=>({c, ...scoreCareer(c)}))
+    .sort((a,b)=>b.score-a.score);
+  const top=ranked.slice(0,4);
+  const maxScore=top[0].score||1;
+  const el=document.getElementById('recsScroll');
+  const list=top.concat(ranked.slice(4));
+  const cardsHtml = list.map((r,idx)=>{
+    const rating=Math.max(3,Math.min(5,Math.round(5*(r.score/(maxScore||1)))));
+    const isTop=idx<4;
+    const why = r.reasons.length ? `Great fit because it matches ${r.reasons.join(', ')}.`
+                                 : `A solid India-first option worth exploring.`;
+    return `
+    <div class="card" onclick="openRoadmap('${r.c.career_id}')">
+      ${isTop?`<span class="rank">#${idx+1} MATCH</span>`:''}
+      <h3>${r.c.title}</h3>
+      <div class="stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</div>
+      <p class="desc">${r.c.description}</p>
+      ${isTop?`<div class="why">💡 ${why}</div>`:''}
+      <p class="desc"><b>A typical day:</b> ${r.c.typical_day}</p>
+      <div class="meta">
+        <span class="tag sal">💰 ${r.c.salary.entry} → ${r.c.salary.senior}</span>
+        <span class="tag ${r.c.outlook==='growing'?'grow':''}">📈 ${r.c.outlook}</span>
+        <span class="tag">🤖 AI risk: ${r.c.automation}</span>
+      </div>
+      <span class="explore">See full roadmap →</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<p class="h2">Your top career matches 🎯</p>
+    <p class="sub">Ranked by how well they fit your answers. Tap any card for the full roadmap — or scroll to explore all ${KB.length}.</p>
+    ${cardsHtml}
+    <p class="footer-note">Or type a career you already have in mind in the chat.<br>Ranked from a seed database of ${KB.length} careers — the live app draws on 40+.</p>`;
+  show('s-recs');
+}
+
+/* ---------- ROADMAP (Section 6.3) ---------- */
+function stars(){return '';}
+function openRoadmap(id){
+  const c=KB.find(x=>x.career_id===id); if(!c)return; currentCareer=c;
+  const stageNow = (answers.stage||'').includes('Class 9') ? 'Class 10'
+                 : (answers.stage||'').includes('11') ? 'Class 12' : 'now';
+  const el=document.getElementById('rmScroll');
+  const sec=(letter,title,body,open)=>`
+    <div class="sec ${open?'open':''}">
+      <button onclick="this.parentElement.classList.toggle('open')">
+        <span class="ltr">${letter}</span>${title}<span class="arr">▾</span></button>
+      <div class="sec-body">${body}</div>
+    </div>`;
+  el.innerHTML=`
+    <div class="rm-head">
+      <h2>${c.title}</h2>
+      <p>Your step-by-step journey from ${stageNow} to your first job.</p>
+    </div>
+    <div class="disclaimer">⚠️ Exam dates, fees, and cutoffs shown here are indicative — always verify on official sites before deciding.</div>
+
+    ${buildJourney(c, stageNow)}
+
+    <div class="fulldetails">📋 Full reference — every detail</div>
+
+    ${sec('A','Education path',
+      '<ul class="clean">'+c.education.map(e=>`<li><b>${e[0]}:</b> ${e[1]}</li>`).join('')+'</ul>',true)}
+
+    ${sec('B','Entrance exams & qualifications',
+      '<ul class="clean">'+c.exams.map(e=>`<li><b>${e[0]}</b> — ${e[1]}. Eligibility: ${e[2]}. <i>${e[3]}</i></li>`).join('')+'</ul>')}
+
+    ${sec('C','Your timeline','<div class="timeline">'+
+      c.timeline.map(t=>`<div class="tl"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')+'</div>',true)}
+
+    ${sec('D','Skills to build',
+      '<ul class="clean">'+c.skills_build.map(s=>`<li>${s}</li>`).join('')+'</ul>')}
+
+    ${sec('E','Prep resources',
+      '<ul class="clean">'+c.prep.map(p=>`<li>${p[0]} <span class="${p[1]==='free'?'free':'paid'}">${p[1].toUpperCase()}</span></li>`).join('')+'</ul>'+
+      '<a class="toi-link" href="#" onclick="return false">🔗 Read more on TOI Education →</a>')}
+
+    ${sec('F','Top institutes',
+      '<ul class="clean">'+c.institutes.map(i=>`<li><b>${i[0]}</b> — approx ${i[1]}. Entry: ${i[2]}</li>`).join('')+'</ul>')}
+
+    ${sec('G','Costs & funding','<p>'+c.costs+'</p>')}
+
+    ${sec('H','Backup & adjacent paths',
+      '<ul class="clean">'+c.backups.map(b=>`<li>${b}</li>`).join('')+'</ul>')}
+
+    <div class="sponsored">
+      <span class="lbl">SPONSORED</span>
+      <p style="margin:8px 0 0"><b>Free ${c.title} counselling webinar</b> from a TOI education partner. Want us to send details?</p>
+      <button class="btn small" style="margin-top:8px" onclick="openLead()">Get details</button>
+    </div>
+    <p class="footer-note">Career choices can evolve — this is a starting map, not a verdict. 💛</p>`;
+  show('s-roadmap');
+  document.getElementById('rmScroll').scrollTop=0;
+}
+function backToRecs(){ show('s-recs'); }
+
+/* ---------- INTERACTIVE JOURNEY (walk the path step by step) ---------- */
+let journeyTotal = 0;
+function buildJourney(c, stageNow){
+  const examRe = /entrance|crack|exam|neet|jee|clat|upsc|cuet|foundation|prelims|mains|test|register|enrol/i;
+  const steps = c.timeline.map((t, i) => {
+    const focus = c.skills_build[i % c.skills_build.length];
+    let extra = '';
+    if (examRe.test(t[0] + ' ' + t[1])) {
+      extra += '<div><b>Exams at this stage:</b><ul class="exlist">' +
+        c.exams.map(e => `<li>${e[0]} — <i>${e[3]}</i></li>`).join('') + '</ul></div>';
+    }
+    if (i === c.timeline.length - 1) {
+      extra += `<div>🎯 <b>You made it:</b> starting salary around <b>${c.salary.entry}</b>, growing to ${c.salary.senior}.</div>`;
+    } else {
+      const res = c.prep.find(p => p[1] === 'free') || c.prep[0];
+      if (res) extra += `<div>📚 <b>Start with:</b> ${res[0]} <span class="${res[1]==='free'?'free':'paid'}">${res[1].toUpperCase()}</span></div>`;
+    }
+    return { title: t[0], detail: t[1], focus, extra };
+  });
+  journeyTotal = steps.length;
+  const nodes = steps.map((s, i) => `
+    <div class="jnode" id="jn${i}">
+      <button class="jdot" onclick="toggleStep(${i})" aria-label="Step ${i+1}">${i+1}</button>
+      <button class="jhead" onclick="toggleStep(${i})">
+        <span class="tap">Tap ▾</span><b>${s.title}</b><span class="d">${s.detail}</span>
+      </button>
+      <div class="jbody">
+        <div class="focus">💡 <b>Focus now:</b> ${s.focus}</div>
+        ${s.extra}
+        <button class="btn small jcheck" onclick="markStep(${i})">✓ Mark this step done</button>
+      </div>
+    </div>`).join('');
+  return `
+    <div class="journey">
+      <h3>🧭 Your journey, step by step</h3>
+      <p class="hint">Tap each milestone from <b>${stageNow}</b> to your first job. Mark steps done to track your progress.</p>
+      <div class="jprog"><span id="jpLabel">Journey progress: 0%</span><div class="bar"><i id="jpBar"></i></div></div>
+      <div class="jpath">${nodes}</div>
+    </div>`;
+}
+function toggleStep(i){
+  const n = document.getElementById('jn'+i); if(!n) return;
+  n.classList.toggle('open');
+  if(n.classList.contains('open')) n.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function markStep(i){
+  const n = document.getElementById('jn'+i); if(!n) return;
+  n.classList.add('done');
+  const done = document.querySelectorAll('.jnode.done').length;
+  const pct = Math.round(done / journeyTotal * 100);
+  document.getElementById('jpBar').style.width = pct + '%';
+  const label = document.getElementById('jpLabel');
+  if(done === journeyTotal){
+    label.textContent = '🎉 Full journey mapped — you\'ve got this!';
+    toast('🎉 You mapped your whole journey!');
+  } else {
+    label.textContent = 'Journey progress: ' + pct + '%';
+    // auto-open the next step to nudge them forward
+    const next = document.getElementById('jn'+(i+1));
+    if(next && !next.classList.contains('open')) next.classList.add('open');
+  }
+}
+
+/* ---------- SAVE / SHARE / NEWSLETTER / LEAD (Sections 6.4, 6.6) ---------- */
+function openShare(){
+  const slug = (currentCareer? currentCareer.career_id : 'result') + '-' + Math.random().toString(36).slice(2,8);
+  const url = 'https://education.timesofindia.com/career-compass/r/' + slug;
+  modal(`
+    <h3>Save & share your plan 🔗</h3>
+    <p>Create a free account to save this roadmap and share it with a parent. (Demo — no real account is created.)</p>
+    <input placeholder="Your email" id="mEmail">
+    <div class="consent">
+      <input type="checkbox" id="mConsent" checked>
+      <label for="mConsent">I'm okay with TOI Education emailing me exam dates & tips for this path. If I'm under 18, a parent can be looped in.</label>
+    </div>
+    <div class="share-box">${url}</div>
+    <div class="row">
+      <button class="btn" onclick="doShare()">Copy link</button>
+      <button class="btn ghost" onclick="closeModal()">Done</button>
+    </div>
+    <button class="close" onclick="closeModal()">Maybe later</button>
+  `);
+  window._shareUrl=url;
+}
+function doShare(){
+  navigator.clipboard && navigator.clipboard.writeText(window._shareUrl||'').catch(()=>{});
+  closeModal(); toast('Link copied — share it with a parent!');
+}
+function openLead(){
+  modal(`
+    <h3>Get webinar details 📩</h3>
+    <p>A TOI education partner will send you details. We only share your info with your consent.</p>
+    <input placeholder="Name" id="lName"><input placeholder="Phone or email" id="lContact">
+    <div class="consent">
+      <input type="checkbox" id="lConsent" checked>
+      <label for="lConsent">I consent to being contacted by this clearly-labelled partner.</label>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="closeModal();toast('Thanks! (demo — no data was sent)')">Submit</button>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function modal(html){document.getElementById('modalInner').innerHTML=html;document.getElementById('modal').classList.add('show');}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+</script>
+</body>
+</html>
